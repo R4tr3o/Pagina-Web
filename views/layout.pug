@@ -1,50 +1,74 @@
+//- PLANTILLA BASE: define la estructura HTML común que comparten las páginas.
+//- Las vistas que usan este layout rellenan el bloque "content" más abajo.
 doctype html
 html(lang='es')
+  //- CABECERA DEL DOCUMENTO: metadatos, título y archivos de estilos.
   head
+    //- Permite interpretar correctamente caracteres como tildes y eñes.
     meta(charset='utf-8')
+    //- Adapta el ancho y la escala de la página al tamaño de la pantalla.
     meta(name='viewport', content='width=device-width, initial-scale=1')
+    //- Usa el título recibido desde la ruta; si no existe, muestra "Conecta".
     title= title || 'Conecta'
+    //- Carga Bootstrap local y los estilos propios de la aplicación.
     link(rel='stylesheet', href='/vendor/bootstrap/css/bootstrap.min.css')
     link(rel='stylesheet', href='/stylesheets/style.css')
+  //- CUERPO: contiene la navegación, el contenido variable y el pie de página.
   body
+    //- BARRA DE NAVEGACIÓN: marca y opciones principales de la aplicación.
     nav.navbar.navbar-expand-lg.navbar-dark.app-navbar
       .container
+        //- Enlace de la marca: al pulsarlo se vuelve a la página principal.
         a.navbar-brand.d-flex.align-items-center.gap-2(href='/')
           span.brand-mark C
           span.brand-name Conecta
+        //- Pug evalúa esta condición en el servidor para saber si hay sesión.
         if usuarioSesion
+          //- Botón que permite desplegar/ocultar el menú en pantallas pequeñas.
           button.navbar-toggler(type='button', data-bs-toggle='collapse', data-bs-target='#mainNavigation', aria-controls='mainNavigation', aria-expanded='false', aria-label='Abrir navegación')
             span.navbar-toggler-icon
+          //- Menú colapsable; su id coincide con el destino del botón anterior.
           #mainNavigation.collapse.navbar-collapse
             ul.navbar-nav.me-auto.ms-lg-4
+              //- Enlaces que aparecen para cualquier usuario con sesión iniciada.
               li.nav-item
                 a.nav-link(href='/inicio') Mi espacio
               li.nav-item
                 a.nav-link(href='/mensajes') Chat
+              //- Esta opción solo se muestra si el rol de la sesión es admin.
               if rolSesion === 'admin'
                 li.nav-item
                   a.nav-link(href='/panel') Administración
               li.nav-item
                 a.nav-link(href='/cambiar-contrasena') Contraseña
+            //- Zona de cuenta: muestra la imagen o inicial, el nombre y el cierre.
             .navbar-account
               span.account-avatar
+                //- Si hay URL de foto, intenta cargarla y prepara una inicial de respaldo.
                 if usuarioFotoUrl
                   img.account-photo(src=usuarioFotoUrl, alt='', onerror='this.nextElementSibling.hidden = false; this.remove()')
                   span.account-initial(aria-hidden='true', hidden)= String(usuarioSesion).charAt(0).toUpperCase()
+                //- Si no hay foto, muestra directamente la primera letra del usuario.
                 else
                   span.account-initial(aria-hidden='true')= String(usuarioSesion).charAt(0).toUpperCase()
+              //- Imprime el nombre de usuario proporcionado a la plantilla.
               span.account-name= usuarioSesion
+              //- Cerrar sesión se envía por POST para ejecutar la ruta de logout.
               form(method='POST', action='/users/logout')
                 button.btn.btn-sm.btn-outline-light(type='submit') Cerrar sesión
+        //- Si no hay sesión, ofrece un enlace para iniciar sesión en lugar del menú.
         else
           a.btn.btn-sm.btn-outline-light.ms-auto(href='/login') Iniciar sesión
 
+    //- CONTENIDO PRINCIPAL: cada página hija inserta aquí su bloque content.
     main.container.app-main.py-4.py-lg-5
       block content
 
+    //- PIE DE PÁGINA: texto común que se muestra en todas las páginas del layout.
     footer.app-footer
       .container.d-flex.flex-column.flex-sm-row.justify-content-between.gap-2
         span Conecta · Tu equipo, más cerca
         span Un espacio para colaborar y compartir
 
+    //- Carga JavaScript de Bootstrap (incluye el menú desplegable), sin bloquear el HTML.
     script(src='/vendor/bootstrap/js/bootstrap.bundle.min.js' defer)

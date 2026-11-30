@@ -1,8 +1,11 @@
+//- Formulario público de acceso, dentro de la plantilla general.
 extends layout
 
 block content
+  //- Diseño en dos columnas: presentación y formulario; la columna visual se oculta en móvil.
   .auth-shell
     .auth-card.row.g-0
+      //- Panel visual de bienvenida, solo visible en pantallas grandes.
       .col-lg-5.d-none.d-lg-block
         .auth-visual
           .auth-visual-content
@@ -10,11 +13,13 @@ block content
             h2 Conecta, comparte y avanza.
             p Accede a las conversaciones y herramientas de tu grupo en un solo lugar.
           .auth-visual-footer Un lugar para trabajar mejor, juntos.
+      //- Formulario: envía usuario y contraseña a la ruta POST /users/login.
       .col-lg-7
         .auth-form-panel
           p.page-kicker Bienvenido de nuevo
           h1 Inicia sesión
           p.page-subtitle.mb-4 Introduce tus credenciales para entrar en tu espacio.
+          //- La ruta añade un error a la vista si no se pudieron verificar las credenciales.
           if error
             .alert.alert-danger(role='alert')= error
           form(method='POST', action='/users/login')

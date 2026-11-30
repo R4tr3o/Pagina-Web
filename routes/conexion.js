@@ -1,8 +1,10 @@
+// DEPENDENCIAS: SQLite guarda los datos, bcrypt cifra contraseñas y fs lee el SQL de ejemplo.
 const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcrypt');
 const fs = require('fs');
 const path = require('path');
 
+// UBICACIÓN DE LA BASE: permite configurar DB_PATH; por defecto usa BBDD.db junto a este archivo.
 const dbPath = process.env.DB_PATH
     ? path.resolve(process.env.DB_PATH)
     : path.join(__dirname, 'BBDD.db');
@@ -11,6 +13,7 @@ const db = new sqlite3.Database(dbPath, (err) => {
     else console.log(`Conectado con éxito a ${dbPath}`);
 });
 
+// ADAPTADORES ASÍNCRONOS: convierten las llamadas por callback de SQLite en Promises.
 db.getAsync = (sql, params = []) => new Promise((resolve, reject) => {
     db.get(sql, params, (err, row) => err ? reject(err) : resolve(row));
 });
@@ -30,8 +33,11 @@ db.execAsync = (sql) => new Promise((resolve, reject) => {
     db.exec(sql, (err) => err ? reject(err) : resolve());
 });
 
+// PREPARACIÓN: Express espera esta Promise antes de atender peticiones.
 db.ready = (async () => {
+    // Activa la validación de relaciones entre tablas en esta conexión.
     await db.runAsync('PRAGMA foreign_keys = ON');
+    // Crea las tablas principales solo si todavía no existen.
     await db.runAsync(`
         CREATE TABLE IF NOT EXISTS grupo (
             id_grupo INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,6 +67,7 @@ db.ready = (async () => {
         )
     `);
 
+    // MIGRACIÓN: incorpora columnas nuevas en bases antiguas sin borrar sus datos.
     const columns = await db.allAsync('PRAGMA table_info(usuarios)');
     if (!columns.some((column) => column.name === 'password_hash')) {
         await db.runAsync('ALTER TABLE usuarios ADD COLUMN password_hash TEXT');
@@ -69,12 +76,14 @@ db.ready = (async () => {
         await db.runAsync('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     }
 
+    // DATOS DE EJEMPLO: se cargan en desarrollo o si se habilitan expresamente.
     const seedSampleData = process.env.NODE_ENV !== 'production' ||
         process.env.SEED_SAMPLE_DATA === 'true';
     if (!seedSampleData) {
         return;
     }
 
+    // CONTRASEÑA ADMINISTRADOR: en producción debe configurarse; en desarrollo hay valor local.
     const adminPassword = process.env.NODE_ENV === 'production'
         ? process.env.INITIAL_ADMIN_PASSWORD || ''
         : 'Ivan1234';
@@ -83,6 +92,7 @@ db.ready = (async () => {
         throw new Error('INITIAL_ADMIN_PASSWORD debe tener entre 8 y 72 bytes para importar los datos de ejemplo.');
     }
 
+    // Ejecuta el SQL de ejemplo y asigna hashes solo a cuentas que aún no los tienen.
     await db.execAsync(fs.readFileSync(path.join(__dirname, 'base.sql'), 'utf8'));
 
     const admin = await db.getAsync(
@@ -113,4 +123,5 @@ db.ready = (async () => {
     throw err;
 });
 
+// Exporta conexión y utilidades para que las rutas consulten la base de datos.
 module.exports = db;

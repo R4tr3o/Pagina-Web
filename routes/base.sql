@@ -1,13 +1,14 @@
 -- 1. Habilitar el soporte de claves foráneas en SQLite
 PRAGMA foreign_keys = ON;
 
--- 2. Tabla de Grupos
+-- Las tablas se crean solo si faltan para poder importar este archivo más de una vez.
+-- 2. Tabla de Grupos: cada grupo tiene un identificador y un nombre único.
 CREATE TABLE IF NOT EXISTS grupo (
     id_grupo INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL UNIQUE
 );
 
--- 3. Tabla de Usuarios
+-- 3. Tabla de Usuarios: admin distingue roles; id_grupo puede quedar vacío.
 CREATE TABLE IF NOT EXISTS usuarios (
     usuario TEXT PRIMARY KEY,          -- Nombre de usuario único (ej: "jdoe")
     nombre TEXT NOT NULL,               -- Nombre completo de la persona
@@ -18,7 +19,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     FOREIGN KEY (id_grupo) REFERENCES grupo(id_grupo) ON DELETE SET NULL
 );
 
--- 4. Tabla de Mensajes
+-- 4. Tabla de Mensajes: cada mensaje pertenece a un grupo y a una cuenta.
+-- Al borrar un grupo o usuario se eliminan sus mensajes relacionados.
 CREATE TABLE IF NOT EXISTS mensajes (
     id_mensajes INTEGER PRIMARY KEY AUTOINCREMENT,
     fecha_hora DATETIME DEFAULT CURRENT_TIMESTAMP, -- Se genera automáticamente
@@ -29,7 +31,7 @@ CREATE TABLE IF NOT EXISTS mensajes (
     FOREIGN KEY (usuario) REFERENCES usuarios(usuario) ON DELETE CASCADE
 );
 
--- Los INSERT son idempotentes: importar este archivo no duplica datos.
+-- DATOS DE PRUEBA: INSERT OR IGNORE permite volver a importar sin duplicar grupos/cuentas.
 INSERT OR IGNORE INTO grupo (nombre) VALUES ('Desarrollo');
 INSERT OR IGNORE INTO grupo (nombre) VALUES ('Diseño');
 
@@ -61,6 +63,7 @@ VALUES (
     0, 'dc32961fef1f7702e304f30deafce041.jpg'
 );
 
+-- Actualiza referencias de fotos de versiones anteriores del proyecto.
 UPDATE usuarios
 SET foto = '611a97b810bb618d742a2b69473d6303.jpg'
 WHERE usuario = 'ivan' AND foto = 'foto_ivan.jpg';
@@ -78,6 +81,7 @@ SET foto = 'dc32961fef1f7702e304f30deafce041.jpg'
 WHERE usuario = 'Pepe'
   AND (foto IS NULL OR foto = '' OR foto = 'foto_pepe.jpg');
 
+-- Añade el saludo inicial solo si aún no existe en el historial.
 INSERT INTO mensajes (id_grupo, usuario, texto)
 SELECT grupo.id_grupo, 'ivan', '¡Hola! Bienvenidos al chat del grupo de Desarrollo.'
 FROM grupo

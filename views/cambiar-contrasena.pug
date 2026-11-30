@@ -1,6 +1,9 @@
+//- Esta vista hereda la estructura compartida (menú, cabecera y pie) de layout.pug.
 extends layout
 
+//- El bloque content reemplaza el espacio central que deja libre el layout.
 block content
+  //- Encabezado y formulario para actualizar la contraseña del usuario conectado.
   .row.justify-content-center
     .col-lg-8.col-xl-7
       .mb-4
@@ -8,18 +11,23 @@ block content
         h1.page-title Cambia tu contraseña
         p.page-subtitle Refuerza la seguridad de tu cuenta con una contraseña nueva.
       .content-card
+        //- Los avisos llegan desde la ruta según el resultado de la operación anterior.
         if error
           .alert.alert-danger(role='alert')= error
         if notice
           .alert.alert-success(role='status')= notice
+        //- Envía las contraseñas por POST a la ruta que las valida y guarda.
         form(method='POST', action='/cambiar-contrasena')
+          //- El servidor necesita la contraseña actual para comprobar la identidad.
           .mb-3
             label.form-label(for='passwordActual') Contraseña actual
             input#passwordActual.form-control(type='password', name='passwordActual', required, autocomplete='current-password')
+          //- El atributo minlength orienta al navegador; el servidor también valida el valor.
           .mb-3
             label.form-label(for='passwordNueva') Nueva contraseña
             input#passwordNueva.form-control(type='password', name='passwordNueva', required, minlength='8', autocomplete='new-password')
             .form-text Al menos 8 caracteres.
+          //- La confirmación permite detectar errores de escritura antes de cambiarla.
           .mb-4
             label.form-label(for='confirmarPassword') Confirma la nueva contraseña
             input#confirmarPassword.form-control(type='password', name='confirmarPassword', required, minlength='8', autocomplete='new-password')

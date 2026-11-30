@@ -1,3 +1,4 @@
+// RUTAS DEL CHAT: páginas y envíos de mensajes pertenecen a usuarios autenticados.
 const express = require('express');
 const router = express.Router();
 const db = require('./conexion');
@@ -11,6 +12,7 @@ router.use((req, res, next) => {
     next();
 });
 
+// Consulta a qué grupo pertenece la cuenta autenticada.
 async function obtenerGrupoUsuario(req) {
     return db.getAsync(
         'SELECT id_grupo FROM usuarios WHERE usuario = ?',
@@ -18,6 +20,7 @@ async function obtenerGrupoUsuario(req) {
     );
 }
 
+// ENTRADA AL CHAT: redirige al chat del propio grupo o rechaza cuentas sin grupo.
 router.get('/', async (req, res, next) => {
     try {
         const usuario = await obtenerGrupoUsuario(req);
@@ -31,6 +34,7 @@ router.get('/', async (req, res, next) => {
     }
 });
 
+// VER CHAT: valida el grupo, obtiene sus mensajes y muestra la plantilla de conversación.
 router.get('/:id_grupo', async (req, res, next) => {
     const idGrupo = Number(req.params.id_grupo);
     if (!Number.isSafeInteger(idGrupo) || idGrupo < 1) {
@@ -73,6 +77,7 @@ router.get('/:id_grupo', async (req, res, next) => {
     }
 });
 
+// ENVIAR MENSAJE: valida longitud y pertenencia al grupo antes de guardar en SQLite.
 router.post('/enviar', async (req, res, next) => {
     const idGrupo = Number(req.body.id_grupo);
     const texto = typeof req.body.texto === 'string' ? req.body.texto.trim() : '';
@@ -97,4 +102,5 @@ router.post('/enviar', async (req, res, next) => {
     }
 });
 
+// Permite que app.js use este router bajo la dirección /mensajes.
 module.exports = router;

@@ -1,13 +1,17 @@
+//- La página de error también comparte navegación y pie con el layout principal.
 extends layout
 
 block content
+  //- Muestra el mensaje de error y un enlace de regreso al lugar adecuado.
   section.error-card.content-card
     p.page-kicker Algo no ha salido como esperábamos
+    //- El código HTTP solo se presenta si el servidor lo incluyó en el objeto error.
     if error && error.status
       span.error-code Error #{error.status}
     h1.page-title.mt-2= message || 'Ha ocurrido un error'
     p.page-subtitle.mb-4 La página no está disponible en este momento. Puedes volver e intentarlo de nuevo.
     a.btn.btn-primary(href=usuarioSesion ? '/inicio' : '/') Volver al inicio
+    //- En desarrollo puede expandirse la traza; el servidor oculta esos datos en producción.
     if error && error.stack
       details.mt-4
         summary.small.text-muted Detalles técnicos

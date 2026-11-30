@@ -1,6 +1,8 @@
+//- Página pública: hereda la estructura global y añade información de presentación.
 extends layout
 
 block content
+  //- HERO: primer bloque destacado, con llamada al login e ilustración decorativa.
   section.landing-hero.mb-5
     .row.g-0.align-items-center
       .col-lg-7
@@ -37,6 +39,7 @@ block content
             span.note-mark +
             span Nuevas ideas, un mismo objetivo
 
+  //- Presenta el propósito del proyecto y explica para quién es Conecta.
   section#sobre-conecta.landing-about.row.g-4.g-lg-5.align-items-center.mb-5
     .col-lg-5
       p.page-kicker Nuestra idea
@@ -45,6 +48,7 @@ block content
       p.landing-about-copy Conecta nace para acercar a las personas que trabajan por un objetivo común. Cada equipo tiene su propio espacio para conversar, compartir ideas y construir soluciones en conjunto.
       p.landing-about-copy.mb-0 Creemos que colaborar debería ser fácil: un lugar claro para cada grupo, conversaciones accesibles y una comunidad que avanza unida.
 
+  //- Resume tres ventajas en tarjetas; las clases controlan su distribución adaptable.
   section.mb-5
     .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-end.gap-3.mb-4
       div
@@ -68,6 +72,7 @@ block content
           h3 Una comunidad que avanza
           p Cuando cada persona aporta, los objetivos comunes se vuelven más fáciles de alcanzar.
 
+  //- Llamada final a la acción: dirige al formulario de inicio de sesión.
   section.landing-cta.text-center
     p.page-kicker Tu próximo paso
     h2.landing-section-title Conecta con tu equipo.

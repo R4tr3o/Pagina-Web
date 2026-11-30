@@ -1,13 +1,15 @@
+// RUTAS DE USUARIO: login y logout comparten la sesión de Express.
 var express = require('express');
 var router = express.Router();
 var bcrypt = require('bcrypt');
 var db = require('./conexion');
 
-/* GET users listing. */
+// Ruta de ejemplo del generador Express, responde con un texto simple.
 router.get('/', function(req, res, next) {
   res.send('respond with a resource');
 });
 
+// LOGIN: busca la cuenta sin distinguir mayúsculas y verifica la contraseña con bcrypt.
 router.post('/login', async (req, res, next) => {
     const usuario = typeof req.body.usuario === 'string' ? req.body.usuario.trim() : '';
     const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -28,10 +30,12 @@ router.post('/login', async (req, res, next) => {
         const administradorDePrueba = cuentas.length === 0 && adminUsername && adminPassword &&
             usuario.toLowerCase() === adminUsername.toLowerCase() && password === adminPassword;
 
+        // Si no coincide la contraseña ni las credenciales de administrador de desarrollo, vuelve al formulario.
         if (!contraseñaValida && !administradorDePrueba) {
             return res.redirect('/login?error=credenciales');
         }
 
+        // Regenera la sesión al autenticar para evitar reutilizar una sesión anterior.
         req.session.regenerate((err) => {
             if (err) return next(err);
             req.session.usuarioId = contraseñaValida ? cuenta.usuario : adminUsername;
@@ -44,6 +48,7 @@ router.post('/login', async (req, res, next) => {
     }
 });
 
+// LOGOUT: destruye la sesión en el servidor, elimina su cookie y vuelve al login.
 router.post('/logout', (req, res, next) => {
     req.session.destroy((err) => {
         if (err) return next(err);
@@ -52,4 +57,5 @@ router.post('/logout', (req, res, next) => {
     });
 });
 
+// Expone el router para que app.js monte estas rutas bajo /users.
 module.exports = router;

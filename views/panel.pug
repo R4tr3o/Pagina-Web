@@ -1,6 +1,8 @@
+//- Vista privada para administrar cuentas y grupos; requiere permiso de administrador.
 extends layout
 
 block content
+  //- Encabezado de administración y etiquetas de estado.
   .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-end.gap-3.mb-4
     div
       p.page-kicker Gestión del equipo
@@ -8,11 +10,13 @@ block content
       p.page-subtitle Administra usuarios, permisos y grupos desde un mismo lugar.
     span.badge.rounded-pill.text-bg-light.border.px-3.py-2 Sesión de administrador
 
+  //- Mensajes de confirmación o validación enviados por la ruta del panel.
   if notice
     .alert.alert-success(role='status')= notice
   if error
     .alert.alert-danger(role='alert')= error
 
+  //- Contadores: valores calculados a partir de las listas que entrega el servidor.
   .row.g-3.mb-4
     .col-sm-6.col-lg-4
       .metric-card
@@ -23,6 +27,7 @@ block content
         span.metric-label Grupos disponibles
         strong.metric-value= grupos.length
 
+  //- ALTA DE USUARIO: el formulario permite elegir nombre, clave, rol y grupo.
   section.content-card.mb-4
     .mb-4
       h2.section-title Dar de alta un usuario
@@ -53,6 +58,7 @@ block content
         .col-12
           button.btn.btn-primary(type='submit') Crear usuario
 
+  //- GRUPOS: permite crear, consultar miembros y borrar grupos vacíos.
   section.content-card.mb-4
     .d-flex.flex-column.flex-sm-row.justify-content-between.align-items-sm-end.gap-3.mb-4
       div
@@ -63,6 +69,7 @@ block content
         input#nombre-grupo.form-control(type='text', name='nombre', maxlength='50', required, placeholder='Nombre del grupo')
         button.btn.btn-outline-primary.text-nowrap(type='submit') Crear grupo
 
+    //- Tabla de grupos generada a partir del array grupos.
     .table-responsive
       table.table.table-hover.align-middle
         thead
@@ -71,6 +78,7 @@ block content
             th(scope='col') Usuarios asignados
             th(scope='col') Acciones
         tbody
+          //- Si hay grupos, dibuja una fila para cada uno; si no, ofrece un mensaje vacío.
           if grupos.length
             each grupo in grupos
               tr
@@ -89,10 +97,12 @@ block content
             tr
               td.text-center.text-muted.py-4(colspan='3') Todavía no hay grupos. Crea el primero con el formulario superior.
 
+  //- USUARIOS: permite revisar perfiles y cambiar rol, grupo, foto o eliminar cuenta.
   section.content-card
     .mb-4
       h2.section-title Usuarios registrados
       p.section-description.mb-0 Ajusta el rol, el grupo y la foto de cada cuenta. Formatos JPG, PNG o WebP; máximo 2 MB.
+    //- Tabla dinámica con una fila por usuario.
     .table-responsive
       table.table.table-hover.align-middle
         thead
@@ -103,11 +113,13 @@ block content
             th(scope='col') Grupo actual
             th(scope='col') Acciones
         tbody
+          //- Muestra las cuentas; la alternativa aparece cuando todavía no hay usuarios.
           if usuarios.length
             each usuario in usuarios
               tr
                 td
                   .d-flex.align-items-center.gap-2
+                    //- Foto de perfil con inicial alternativa si falta o falla la imagen.
                     span.profile-avatar
                       if usuario.fotoUrl
                         img.profile-photo(src=usuario.fotoUrl, alt='', onerror='this.nextElementSibling.hidden = false; this.remove()')
@@ -120,6 +132,7 @@ block content
                   span.badge.rounded-pill(class=usuario.admin ? 'text-bg-primary' : 'bg-light text-dark')= usuario.admin ? 'Administrador' : 'Usuario'
                 td= usuario.nombre_grupo || 'Sin grupo'
                 td
+                  //- El formulario guarda cambios de rol y grupo para esta cuenta.
                   form(method='POST', action='/panel/modificar-usuario/' + encodeURIComponent(usuario.usuario))
                     .d-flex.flex-column.flex-xl-row.gap-2
                       select.form-select.form-select-sm(name='rol', aria-label='Rol de ' + usuario.usuario)
@@ -133,16 +146,19 @@ block content
                         each grupo in grupos
                           option(value=grupo.id_grupo, selected=usuario.id_grupo === grupo.id_grupo)= grupo.nombre
                       button.btn.btn-sm.btn-outline-primary.text-nowrap(type='submit') Guardar
+                  //- Sube una imagen como multipart/form-data al endpoint de fotos.
                   form.photo-upload-form(method='POST', enctype='multipart/form-data', action='/panel/foto/' + encodeURIComponent(usuario.usuario))
                     .input-group.input-group-sm.mt-2
                       input.form-control(type='file', name='foto', accept='image/jpeg,image/png,image/webp', aria-label='Foto para ' + usuario.nombre, required)
                       button.btn.btn-outline-secondary(type='submit') Subir foto
+                  //- El envío de eliminación se intercepta abajo para pedir confirmación.
                   form.confirm-delete-form(method='POST', action='/panel/baja-usuario/' + encodeURIComponent(usuario.usuario), data-confirm-message='¿Seguro que quieres borrar a este usuario? Esta acción no se puede deshacer.')
                     button.btn.btn-sm.btn-outline-danger.mt-2(type='submit') Borrar
           else
             tr
               td.text-center.text-muted.py-4(colspan='5') Todavía no hay usuarios registrados.
 
+  //- Diálogo nativo de confirmación compartido por los formularios de borrado.
   dialog#confirm-delete-dialog.confirm-dialog(aria-labelledby='confirm-delete-title')
     span.confirm-icon(aria-hidden='true') !
     h2#confirm-delete-title.fs-5.fw-bold Confirmar eliminación
@@ -151,6 +167,7 @@ block content
       button#cancel-delete.btn.btn-light(type='button') Cancelar
       button#confirm-delete.btn.btn-danger(type='button') Borrar
 
+  //- JavaScript del navegador: muestra el diálogo y solo envía el formulario tras confirmar.
   script.
     (function () {
       const dialog = document.getElementById('confirm-delete-dialog');

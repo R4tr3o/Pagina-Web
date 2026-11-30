@@ -1,58 +1,44 @@
 #!/usr/bin/env node
 
-/**
- * Module dependencies.
- */
+// ARRANQUE DEL SERVIDOR: importa Express ya configurado, registro y HTTP.
 
 var app = require('../app');
 var debug = require('debug')('pagina-web-grupal:server');
 var http = require('http');
 
-/**
- * Get port from environment and store in Express.
- */
+// PUERTO: usa PORT si está definido; si no, arranca en el 3000.
 
 var port = normalizePort(process.env.PORT || '3000');
 app.set('port', port);
 
-/**
- * Create HTTP server.
- */
+// SERVIDOR HTTP: envuelve la aplicación Express para poder escuchar peticiones.
 
 var server = http.createServer(app);
 
-/**
- * Listen on provided port, on all network interfaces.
- */
+// ESCUCHA: inicia el servidor y conecta manejadores para errores y arranque.
 
 server.listen(port);
 server.on('error', onError);
 server.on('listening', onListening);
 
-/**
- * Normalize a port into a number, string, or false.
- */
-
+// NORMALIZACIÓN: acepta un número de puerto o un nombre de pipe; invalida negativos.
 function normalizePort(val) {
   var port = parseInt(val, 10);
 
   if (isNaN(port)) {
-    // named pipe
+    // Si no es un número, se interpreta como nombre de pipe.
     return val;
   }
 
   if (port >= 0) {
-    // port number
+    // Los puertos válidos se devuelven como número.
     return port;
   }
 
   return false;
 }
 
-/**
- * Event listener for HTTP server "error" event.
- */
-
+// ERRORES DE ESCUCHA: muestra mensajes claros para permisos o puerto ocupado.
 function onError(error) {
   if (error.syscall !== 'listen') {
     throw error;
@@ -62,7 +48,6 @@ function onError(error) {
     ? 'Pipe ' + port
     : 'Port ' + port;
 
-  // handle specific listen errors with friendly messages
   switch (error.code) {
     case 'EACCES':
       console.error(bind + ' requires elevated privileges');
@@ -77,10 +62,7 @@ function onError(error) {
   }
 }
 
-/**
- * Event listener for HTTP server "listening" event.
- */
-
+// CONFIRMACIÓN DE ARRANQUE: registra si escucha en un puerto o en un pipe.
 function onListening() {
   var addr = server.address();
   var bind = typeof addr === 'string'

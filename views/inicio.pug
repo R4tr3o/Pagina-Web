@@ -1,8 +1,11 @@
+//- Página privada de bienvenida; el servidor proporciona el usuario y el rol.
 extends layout
 
 block content
+  //- Saludo, avatar y pertenencia a grupo de la cuenta actual.
   section.welcome-hero.surface-card.p-4.p-md-5.mb-4
     p.page-kicker Tu espacio de trabajo
+    //- Muestra foto o inicial solo cuando existe una cuenta real.
     .welcome-identity
       if usuario
         span.welcome-avatar
@@ -18,7 +21,9 @@ block content
     else if usuario
       span.badge.rounded-pill.px-3.py-2 Aún no tienes un grupo asignado
 
+  //- Accesos rápidos disponibles según grupo y permisos del usuario.
   .row.g-4
+    //- Si hay grupo, el enlace lleva al chat; si no, se explica por qué no está disponible.
     if usuario && usuario.id_grupo
       .col-md-6
         a.action-card.h-100(href='/mensajes')
@@ -33,7 +38,9 @@ block content
           div
             h2 Chat del grupo
             p Cuando tengas un grupo asignado, aquí podrás acceder a su chat.
+    //- El panel de administración solo aparece si la ruta indicó que el usuario es admin.
     if admin
+      //- Cualquier usuario conectado puede acceder a la configuración de su contraseña.
       .col-md-6
         a.action-card.h-100(href='/panel')
           span.action-icon(aria-hidden='true') A

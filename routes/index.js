@@ -1,3 +1,4 @@
+// RUTAS PRINCIPALES: páginas públicas, inicio, ajustes y acciones de administración.
 var express = require('express');
 var router = express.Router();
 var bcrypt = require('bcrypt');
@@ -18,6 +19,7 @@ var uploadFoto = multer({
     }
 });
 
+// Valida MIME y firma real del archivo; no se fía solo de la extensión declarada.
 function extensionFoto(buffer, mimeType) {
     if (mimeType === 'image/jpeg' &&
         buffer.length >= 3 &&
@@ -38,6 +40,7 @@ function extensionFoto(buffer, mimeType) {
     return null;
 }
 
+// Middleware de Multer: guarda temporalmente la foto en memoria y traduce errores esperados a avisos.
 function procesarCargaFoto(req, res, next) {
     uploadFoto.single('foto')(req, res, (err) => {
         if (!err) return next();
@@ -51,6 +54,7 @@ function procesarCargaFoto(req, res, next) {
     });
 }
 
+// Protege rutas que requieren que haya una persona autenticada.
 function requiereSesion(req, res, next) {
     if (!req.session.usuarioId) {
         return res.redirect('/login');
@@ -59,6 +63,7 @@ function requiereSesion(req, res, next) {
     next();
 }
 
+// Comprueba en la base de datos que la cuenta sea administradora antes de dejar continuar.
 function soloAdmin(req, res, next) {
     if (!req.session.usuarioId) {
         return res.redirect('/login');
@@ -82,6 +87,8 @@ function soloAdmin(req, res, next) {
         next();
     }).catch(next);
 }
+
+// LOGIN (GET): muestra el formulario, salvo que el usuario ya tenga una sesión activa.
 router.get('/login', (req, res) => {
     if (req.session.usuarioId) {
         return res.redirect('/inicio');
@@ -95,12 +102,14 @@ router.get('/login', (req, res) => {
     });
 });
 
+// PORTADA: página pública de presentación del sitio.
 router.get('/', (req, res) => {
     res.render('index', {
         title: 'Conecta | Trabajo en equipo'
     });
 });
 
+// AVATARES: solo entrega fotos válidas que estén asociadas a una cuenta existente.
 router.get('/avatars/:filename', requiereSesion, async (req, res, next) => {
     const filename = req.params.filename;
     if (!fotos.fotoGestionada(filename)) {
@@ -130,6 +139,7 @@ router.get('/avatars/:filename', requiereSesion, async (req, res, next) => {
     }
 });
 
+// INICIO: consulta los datos y grupo de la cuenta actual para construir su página personal.
 router.get('/inicio', requiereSesion, async (req, res, next) => {
     try {
         const cuenta = await db.getAsync(
@@ -154,6 +164,7 @@ router.get('/inicio', requiereSesion, async (req, res, next) => {
     }
 });
 
+// CAMBIAR CONTRASEÑA (GET): traduce códigos de la URL a mensajes para el formulario.
 router.get('/cambiar-contrasena', requiereSesion, (req, res) => {
     const errors = {
         invalid: 'La nueva contraseña debe tener entre 8 y 72 bytes.',
@@ -171,6 +182,7 @@ router.get('/cambiar-contrasena', requiereSesion, (req, res) => {
     });
 });
 
+// CAMBIAR CONTRASEÑA (POST): valida campos, confirma la contraseña actual y guarda un nuevo hash.
 router.post('/cambiar-contrasena', requiereSesion, async (req, res, next) => {
     const passwordActual = typeof req.body.passwordActual === 'string'
         ? req.body.passwordActual
@@ -182,6 +194,7 @@ router.post('/cambiar-contrasena', requiereSesion, async (req, res, next) => {
         ? req.body.confirmarPassword
         : '';
 
+    // Comprueba los límites en bytes que admite bcrypt, y que ambas contraseñas nuevas coincidan.
     if (Buffer.byteLength(passwordNueva, 'utf8') < 8 ||
         Buffer.byteLength(passwordNueva, 'utf8') > 72) {
         return res.redirect('/cambiar-contrasena?error=invalid');
@@ -191,6 +204,7 @@ router.post('/cambiar-contrasena', requiereSesion, async (req, res, next) => {
     }
 
     try {
+        // Nunca guarda la contraseña en texto plano: compara y genera hashes con bcrypt.
         const cuenta = await db.getAsync(
             'SELECT password_hash FROM usuarios WHERE usuario = ?',
             [req.session.usuarioId]
@@ -213,6 +227,7 @@ router.post('/cambiar-contrasena', requiereSesion, async (req, res, next) => {
     }
 });
 
+// PANEL (GET): reúne en paralelo las cuentas y grupos y prepara avisos para la plantilla.
 router.get('/panel', soloAdmin, async (req, res, next) => {
     try {
         const [usuarios, grupos] = await Promise.all([
@@ -272,11 +287,13 @@ router.get('/panel', soloAdmin, async (req, res, next) => {
     }
 });
 
+// SUBIR FOTO: valida imagen y cuenta, guarda el archivo y actualiza la referencia en SQLite.
 router.post('/panel/foto/:usuario', soloAdmin, procesarCargaFoto, async (req, res, next) => {
     if (!req.file) {
         return res.redirect('/panel?error=photoRequired');
     }
 
+    // Comprueba tanto el tipo MIME como los bytes de cabecera de la imagen.
     const extension = extensionFoto(req.file.buffer, req.file.mimetype);
     if (!extension) {
         return res.redirect('/panel?error=photoType');
@@ -291,11 +308,13 @@ router.post('/panel/foto/:usuario', soloAdmin, procesarCargaFoto, async (req, re
             return res.redirect('/panel?error=photoUserMissing');
         }
 
+        // Crea la carpeta si falta y genera un nombre aleatorio para evitar colisiones.
         await fs.promises.mkdir(avatarDirectory, { recursive: true });
         const filename = `${crypto.randomBytes(16).toString('hex')}.${extension}`;
         const fotoPath = path.join(avatarDirectory, filename);
         await fs.promises.writeFile(fotoPath, req.file.buffer, { flag: 'wx' });
 
+        // Actualiza la base de datos; si falla, elimina el archivo recién escrito.
         let resultado;
         try {
             resultado = await db.runAsync(
@@ -318,6 +337,7 @@ router.post('/panel/foto/:usuario', soloAdmin, procesarCargaFoto, async (req, re
             return res.redirect('/panel?error=photoUserMissing');
         }
 
+        // Borra la foto anterior solo si era una imagen administrada por la aplicación.
         if (fotos.fotoGestionada(cuenta.foto)) {
             try {
                 await fs.promises.unlink(path.join(avatarDirectory, cuenta.foto));
@@ -334,6 +354,7 @@ router.post('/panel/foto/:usuario', soloAdmin, procesarCargaFoto, async (req, re
     }
 });
 
+// CREAR GRUPO: limpia y valida el nombre; la restricción UNIQUE impide duplicados.
 router.post('/panel/alta-grupo', soloAdmin, async (req, res, next) => {
     const nombre = typeof req.body.nombre === 'string' ? req.body.nombre.trim() : '';
 
@@ -352,6 +373,7 @@ router.post('/panel/alta-grupo', soloAdmin, async (req, res, next) => {
     }
 });
 
+// BORRAR GRUPO: solo permite eliminar un grupo vacío; SQLite borra sus mensajes relacionados.
 router.post('/panel/baja-grupo/:id_grupo', soloAdmin, async (req, res, next) => {
     const idGrupo = Number(req.params.id_grupo);
     if (!Number.isSafeInteger(idGrupo) || idGrupo < 1) {
@@ -385,6 +407,7 @@ router.post('/panel/baja-grupo/:id_grupo', soloAdmin, async (req, res, next) => 
     }
 });
 
+// CREAR USUARIO: valida campos y grupo, comprueba duplicados y almacena el hash de contraseña.
 router.post('/panel/alta-usuario', soloAdmin, async (req, res, next) => {
     const usuario = typeof req.body.usuario === 'string' ? req.body.usuario.trim() : '';
     const nombre = typeof req.body.nombre === 'string' ? req.body.nombre.trim() : '';
@@ -393,6 +416,7 @@ router.post('/panel/alta-usuario', soloAdmin, async (req, res, next) => {
     const grupoRaw = req.body.id_grupo;
     const idGrupo = grupoRaw ? Number(grupoRaw) : null;
 
+    // Rechaza datos incompletos, longitudes excesivas, roles no admitidos e IDs de grupo inválidos.
     if (!usuario || usuario.length > 40 || !nombre || nombre.length > 100 ||
         Buffer.byteLength(password, 'utf8') < 8 || Buffer.byteLength(password, 'utf8') > 72 ||
         !['usuario', 'admin'].includes(rol) ||
@@ -426,6 +450,7 @@ router.post('/panel/alta-usuario', soloAdmin, async (req, res, next) => {
     }
 });
 
+// MODIFICAR USUARIO: cambia rol y grupo, manteniendo siempre al menos un administrador.
 router.post('/panel/modificar-usuario/:usuario', soloAdmin, async (req, res, next) => {
     const usuario = req.params.usuario;
     const rol = req.body.rol;
@@ -437,6 +462,7 @@ router.post('/panel/modificar-usuario/:usuario', soloAdmin, async (req, res, nex
         (idGrupo !== null && (!Number.isSafeInteger(idGrupo) || idGrupo < 1))) {
         return res.redirect('/panel?error=invalid');
     }
+    // El administrador no puede quitarse su propio permiso desde su sesión.
     if (usuario === req.session.usuarioId && rol !== 'admin') {
         return res.redirect('/panel?error=selfRole');
     }
@@ -491,6 +517,7 @@ router.post('/panel/modificar-usuario/:usuario', soloAdmin, async (req, res, nex
     }
 });
 
+// BORRAR USUARIO: impide borrar la propia cuenta y evita eliminar al último administrador.
 router.post('/panel/baja-usuario/:usuario', soloAdmin, async (req, res, next) => {
     const usuario = req.params.usuario;
 
@@ -523,4 +550,5 @@ router.post('/panel/baja-usuario/:usuario', soloAdmin, async (req, res, next) =>
     }
 });
 
+// Hace disponibles estas rutas para que app.js las monte en la URL raíz.
 module.exports = router;

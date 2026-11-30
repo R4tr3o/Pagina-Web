@@ -1,3 +1,4 @@
+/* VARIABLES GLOBALES: colores reutilizados para mantener una paleta consistente. */
 :root {
   --ink: #1d2742;
   --muted: #78829a;
@@ -8,6 +9,7 @@
   --page: #f5f6fb;
 }
 
+/* ESTRUCTURA GENERAL: hace que el pie quede abajo y fija el aspecto base del sitio. */
 html,
 body {
   min-height: 100%;
@@ -33,6 +35,7 @@ a:hover {
   color: var(--brand-dark);
 }
 
+/* NAVEGACIÓN: barra superior, marca y enlaces del menú. */
 .app-navbar {
   background: linear-gradient(110deg, #202948, #312f62 65%, #453f84);
   box-shadow: 0 8px 26px rgba(30, 37, 76, 0.16);
@@ -111,6 +114,7 @@ a:hover {
   text-overflow: ellipsis;
 }
 
+/* Contenido central y pie compartidos por todas las vistas. */
 .app-main {
   flex: 1 0 auto;
   width: 100%;
@@ -146,6 +150,7 @@ a:hover {
   line-height: 1.65;
 }
 
+/* TARJETAS Y FORMULARIOS: superficies, títulos, campos, botones y avisos. */
 .surface-card,
 .content-card {
   border: 1px solid rgba(228, 231, 241, 0.9);
@@ -225,6 +230,7 @@ a:hover {
   border-radius: 0.8rem;
 }
 
+/* LOGIN: panel de presentación y formulario; se adapta a pantallas estrechas. */
 .auth-shell {
   display: grid;
   min-height: min(660px, calc(100vh - 12rem));
@@ -320,6 +326,7 @@ a:hover {
   text-align: center;
 }
 
+/* INICIO: saludo del usuario, avatar e indicadores del grupo. */
 .welcome-hero {
   position: relative;
   overflow: hidden;
@@ -397,6 +404,7 @@ a:hover {
   color: #fff;
 }
 
+/* ACCESOS Y MÉTRICAS: tarjetas de navegación y contadores del panel. */
 .action-card {
   display: flex;
   min-height: 10rem;
@@ -470,6 +478,7 @@ a:hover {
   font-weight: 750;
 }
 
+/* TABLAS DE ADMINISTRACIÓN: cabeceras, filas y selectores. */
 .table {
   --bs-table-color: var(--ink);
   --bs-table-bg: transparent;
@@ -537,6 +546,7 @@ a:hover {
   min-width: 12rem;
 }
 
+/* CHAT: contenedor, mensajes, burbujas, avatares y caja de envío. */
 .chat-card {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -646,6 +656,7 @@ a:hover {
   resize: vertical;
 }
 
+/* CONFIRMACIÓN Y ERRORES: diálogo de borrado y detalles de una respuesta fallida. */
 .confirm-dialog {
   width: min(92vw, 29rem);
   border: 0;
@@ -695,12 +706,14 @@ a:hover {
   white-space: pre-wrap;
 }
 
+/* En escritorio, la cuenta se alinea horizontalmente con la barra de navegación. */
 @media (min-width: 992px) {
   .navbar-account {
     margin-top: 0;
   }
 }
 
+/* Ajustes para móviles: márgenes, panel de acceso, chat y pie. */
 @media (max-width: 575.98px) {
   .app-main {
     padding-right: 1rem;
@@ -724,6 +737,7 @@ a:hover {
   }
 }
 
+/* PORTADA PÚBLICA: hero, ilustración del equipo, tarjetas informativas y llamada final. */
 .landing-hero {
   position: relative;
   overflow: hidden;
@@ -1025,6 +1039,7 @@ a:hover {
   margin-left: auto;
 }
 
+/* Reduce la ilustración de la portada en tabletas y móviles. */
 @media (max-width: 991.98px) {
   .landing-visual {
     min-height: 25rem;
